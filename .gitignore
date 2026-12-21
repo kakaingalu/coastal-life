@@ -1,0 +1,33 @@
+# Dependencies and build outputs
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# GIS source and large intermediate data (track only when explicitly approved)
+data/raw/**
+data/processed/**
+data/generated/**
+!data/raw/README.md
+!data/processed/README.md
+!data/generated/README.md
+
+# Tool caches and local editor state
+.cache/
+.tmp/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Blender and local working files
+*.blend1
+*.blend2
+*.autosave
