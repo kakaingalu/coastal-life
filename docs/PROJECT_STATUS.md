@@ -1,53 +1,63 @@
 # Coastal Life — Project Status
 
 **Status date:** 2026-12-21  
-**Overall state:** documentation baseline committed; game implementation has not started or been verified in this repository.
+**Overall state:** project handbook and expanded implementation specification are prepared; game implementation has not started or been verified in this repository.
 
-## Confirmed direction
-- Name: Coastal Life.
-- Setting: Diani coast, Kwale County, Kenya.
-- Initial named corridor: Tiwi → Diani Beach → Galu Beach; inland reach toward Ukunda.
-- Fidelity: hybrid reconstruction — real geographic structure with artistically enhanced visual detail.
-- Browser-first 3D game using Three.js/WebGL, HTML/CSS and JavaScript ES modules; Vite preferred.
-- Geographic foundation comes before broad gameplay.
-- First slice is single-player/local; no backend required.
-- Provide low/medium settings for modest hardware.
+## Confirmed project facts
 
-## Documentation committed
-- Mandatory AI agent rules and session continuity protocol.
-- Product/game design and first-slice scope.
-- Technical architecture, coordinate contract and intended repository structure.
-- Geographic specification and GIS pipeline.
-- Art/asset pipeline and provenance rules.
-- Gameplay, UI/audio, accessibility, performance and QA specifications.
-- Milestone roadmap and data/asset licensing policy.
-- Nine role guides and role ownership boundaries.
-- Three initial architecture decision records.
-
-## Actual repository state at this baseline
 - Repository: kakaingalu/coastal-life.
 - Default branch: main.
-- GitHub currently reports visibility as public. The project owner should change it to private before adding proprietary game code or non-public source material.
-- This repository contains documentation only at this stage; no game shell or geographic source output has been verified.
+- Repository visibility: public, as explicitly chosen by the project owner for this public-purpose project. Do not change visibility or tell agents to make it private.
+- Setting: Diani coast, Kwale County, Kenya.
+- Geographic study corridor: Tiwi → Diani Beach → Galu Beach, with inland connections toward Ukunda.
+- Fidelity: hybrid reconstruction — preserve real geography and enhance visual detail.
+- Platform: browser-first 3D using Three.js/WebGL, HTML/CSS, JavaScript ES modules and Vite.
+- Initial game recommendation: single-player coastal driving and discovery, with free drive, a small set of guided routes and landmark discovery.
+- Initial release: client-side/local; no account, backend or multiplayer.
+- Performance: Low/Medium settings; provisional goal is stable 30 FPS at 720p Low on the reference machine, to be measured rather than assumed.
 
-## Not yet implemented or verified
-- Exact geographic boundary polygon has not been prepared or approved.
-- No geographic sources have been downloaded, clipped or validated.
-- No Vite/Three.js application shell exists in this baseline.
-- No terrain, coast, road, building, landmark or environment meshes have been generated.
-- No gameplay, vehicle, physics, UI or audio systems have been implemented.
-- No build, automated test, browser playtest or deployment has been run.
+## Documentation baseline
 
-## Next actions
-1. Set repository visibility to private.
-2. Establish minimal Vite + JavaScript + Three.js shell (M0).
-3. Prepare boundary proposal and source coverage/licence inventory (M1).
-4. Build and validate the Diani geographic foundation (M2).
+The handbook covers project charter, session continuity, product design, architecture, repository structure, geography, GIS processing, art/assets, gameplay, UI/audio/accessibility, QA, roadmap, licensing, role guides and architecture decisions.
 
-## Open decisions and blockers
-- Exact boundary polygon and precise first playable test area require owner approval after an overview preview.
-- Long-term gameplay loop is not approved. A simple vehicle is the preferred first traversal experiment only.
-- Reference landmarks and final art-direction board remain to be selected.
+The expanded app specification adds:
+- Recommended player loop and first-release content boundary.
+- Runtime module ownership, APIs, events and data/save schemas.
+- Test plan and pass/fail acceptance matrix.
+- Release operations, static hosting, security, privacy and rollback requirements.
+- Explicit distinction between internal preview and public MVP release.
 
-## Update rule
-When state changes, update date, move items among planned/in progress/complete/blocked, link commits/artefacts when available, and distinguish inspection from execution. Never mark a milestone complete based only on a plan or code-generation claim.
+## Actual implementation status
+
+At this status update, the repository baseline contains documentation and project metadata only. No Vite/Three.js app shell, production source modules, geographic extract, runtime assets, gameplay system, automated tests or deployment has been verified. Check the current tree before assuming this remains true after later commits.
+
+## Completed documentation work
+
+- Corrected public repository guidance so agents do not request a private repository.
+- Replaced inconsistent privacy statements in the core handoff docs.
+- Defined a practical first-release recommendation without committing to large-simulation features.
+- Added detailed gameplay/content, runtime-contract, testing and release/security specifications.
+- Extended the roadmap from a geographic preview to a complete public MVP.
+
+## Not yet implemented or approved
+
+- Exact geographic boundary polygon and precise first playable test area.
+- Geographic sources downloaded, clipped, licensed and validated.
+- Vite/Three.js application shell.
+- Terrain, coast, road, building, landmark and environment meshes.
+- Vehicle, physics/collision, UI, audio, discovery, activities and local saves.
+- Automated tests, browser playtest, performance measurements and deployment.
+- Exact landmarks/routes and final art-direction reference board.
+- Final owner ratification of the recommended driving-and-discovery content scope.
+
+## Next exact work
+
+1. Create the minimal Vite + JavaScript + Three.js shell (M0).
+2. In parallel, prepare the proposed boundary and source/licence coverage inventory (M1); do not begin large acquisition until the owner approves the boundary.
+3. Publish the runtime module skeleton and shared contracts before parallel implementation.
+4. Build one geographically validated environment chunk, then add vehicle traversal.
+5. Complete the player journey, discovery/activity loop and local save before public MVP QA.
+
+## Status discipline
+
+When state changes, update the date and move work among planned, in progress, complete and blocked. Link commit/artefact evidence where available. Distinguish document completion from implemented code, source-data acquisition, test execution and deployment. Never mark a milestone complete based on a plan or a code-generation claim alone.
