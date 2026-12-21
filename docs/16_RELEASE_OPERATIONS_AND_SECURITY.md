@@ -1,103 +1,100 @@
-# 03 — Technical Architecture
+# 16 — Release Operations, Security and Privacy
 
-## 1. Architecture objective
+## 1. Release model
 
-Build a browser-first 3D game that can be developed in small pieces by multiple AI agents, loaded as a static web application and scaled down for modest hardware. Keep architecture intentionally simple. Establish stable interfaces before parallel agents implement dependent systems.
+The first release is a static browser application. The browser performs rendering and gameplay locally. GitHub stores source and history; static hosting serves built files. No long-running backend, database, account system or cloud GPU is required.
 
-## 2. Approved technology direction
+Cloudflare Pages is the preferred hosting direction, but do not create production resources, configure a custom domain or publish a public release without owner approval.
 
-| Layer | Direction | Notes |
-|---|---|---|
-| Document/UI shell | HTML | One semantic entry document |
-| Styling | CSS | Responsive menus, overlays and panels |
-| Application/game code | JavaScript ES modules | Small modules with explicit exports |
-| Development/build | Vite | Local dev server and static production bundle |
-| 3D renderer | Three.js | WebGL renderer and scene graph |
-| Runtime model format | GLB/GLTF | Optimised runtime files |
-| Physics | Rapier 3D when required | One authoritative physics world |
-| Geographic processing | Python GIS scripts | Offline, deterministic processing |
-| Source control | Git/GitHub | Public repository; never commit secrets/restricted data |
-| Hosting | Static hosting | Cloudflare Pages is preferred when approved |
-| Backend | None for first release | Local single-player experience |
+## 2. Reproducible project setup
 
-Use JavaScript initially. Do not introduce React, Next.js, TypeScript, a backend or a database without a demonstrated requirement and a documented decision.
+When the app shell is implemented, provide documented scripts equivalent to:
+- npm install / npm ci for dependency installation.
+- npm run dev for local development.
+- npm run build for production output.
+- npm run preview for local production-build inspection.
+- npm run test for automated tests once configured.
+- npm run lint or equivalent only when a lint configuration is adopted.
 
-## 3. Runtime boot and shutdown
+Commit the lockfile. Pin Node to a supported project version using a documented version file or package metadata. Keep dependencies limited and review major upgrades. A clean checkout must be sufficient to recreate the build without a developer's private files.
 
-1. index.html contains the canvas host, accessible UI mount points and metadata.
-2. src/main.js creates one application instance and handles fatal boot errors.
-3. src/app/ owns startup, lifecycle, loading, configuration and top-level state.
-4. src/core/ owns renderer, clock, input, camera services, event routing and asset loading.
-5. src/world/ owns world manifests, chunk loading, scene layers and spatial queries.
-6. src/player/ and src/vehicles/ own player representation and vehicle control.
-7. src/gameplay/ owns game state, activity orchestration, discovery and save coordination.
-8. src/ui/ owns DOM presentation and menu/settings state.
-9. src/audio/ owns audio context, ambience and effects.
-10. app.dispose() stops animation, removes listeners, aborts requests and disposes GPU/audio resources.
+## 3. Build and deployment
 
-There must be one application lifecycle, one renderer, one authoritative scene root and one render/update loop. No subsystem may start its own permanent animation loop.
+- Output a static dist/ directory.
+- Confirm asset paths work from the configured deployment base path.
+- Do not rely on a local filesystem path at runtime.
+- Do not include development debug data or raw source datasets in the public bundle.
+- Use a preview deployment for review before production.
+- Keep deployment configuration in version control without secrets.
+- Verify the deployed URL after every public release.
+- Retain the previous known-good release so rollback is possible.
 
-## 4. Coordinate and world scale
+No production domain or account configuration is assumed by this specification.
 
-Source geographic vectors retain WGS84 longitude/latitude, normally EPSG:4326. UTM zone 37S (EPSG:32737) is the initial metric candidate; validate against the chosen boundary. Convert projected coordinates into local Cartesian game coordinates by subtracting one documented local origin. Default scale is one game unit equals one metre.
+## 4. Public repository security
 
-Centralise origin, scale, vertical reference, transform version and axis convention in data/manifests/world-config.json and src/config/world-config.js. Use one explicit axis convention throughout the runtime. Never render longitude/latitude as metres or independently invent transforms in modules.
+The repository is intentionally public. Treat all commits, branches, issues and pull-request content as public.
 
-## 5. Scene and module ownership
+Never commit:
+- API tokens, passwords, private keys or credentials;
+- .env files or machine-specific settings;
+- personal contact data or private location data;
+- private imagery, licensed source data that cannot be redistributed, or purchased assets outside their terms;
+- unreviewed exports containing hidden metadata.
 
-- src/app/: application boot, lifecycle, loading and top-level failure recovery.
-- src/core/: renderer, scene root, clock, input manager, event bus, asset registry, camera utilities and resource disposal.
-- src/config/: defaults and validated settings/world configuration.
-- src/world/: chunk index, chunk lifecycle, terrain, coast, roads, buildings, landmarks and environment placement.
-- src/physics/: one physics world, collision groups, stepping and collider factories.
-- src/player/ and src/vehicles/: player/vehicle controller and camera target.
-- src/gameplay/: game state, activities, discoveries and save orchestration.
-- src/ui/: title menu, HUD, pause/settings, route selection, loading/error and credits.
-- src/audio/: audio lifecycle, ambience and effects.
-- scripts/: offline GIS, asset and generated-output validation.
-- tests/: unit, integration and browser tests.
+Use placeholder values in examples. If a secret is accidentally committed, removing the latest file is not enough: revoke/rotate the secret and follow Git history cleanup guidance with owner approval.
 
-GIS source processing must never happen in the browser runtime.
+## 5. Client-side security boundaries
 
-## 6. Update and render loop
+The first game has no privileged server. Do not place secrets or trusted business logic in the client. Treat local save data, query parameters, imported files and external assets as untrusted inputs. Validate schemas, clamp numeric values, restrict asset paths to the intended application origin/root and avoid dynamic code execution.
 
-Use one loop with a capped/fixed simulation timestep for physics and a render step that can interpolate where necessary. Clamp very large delta time after tab suspension; pause or safely resume physics when document visibility changes. Do not make simulation speed depend directly on an unstable frame rate. Avoid per-frame object allocation in hot paths.
+Use textContent or safe DOM APIs for UI strings. Do not inject unsanitised text as HTML. Limit external network requests to documented asset/data sources. Avoid third-party analytics or tracking by default.
 
-Suggested order: collect input → update gameplay state → update controller/physics → update nearby world state → update camera → render → update optional diagnostics. The exact order must be documented in code and tests once implemented.
+## 6. Privacy
 
-## 7. World streaming
+The MVP should not collect accounts, names, phone numbers, exact user location, payment data or personal profiles. Do not add analytics that identify users. Local progress stays in the browser profile. Provide a clear Reset Local Save action and explain that browser storage can be cleared by the user/browser.
 
-Do not load the entire Tiwi–Diani–Galu corridor into one unrestricted scene. Divide it into stable spatial chunks. Initial experiments may use roughly 500 m–1 km chunks, then tune from data. A chunk has a stable ID and bounds in global projected/local coordinates.
+Do not request geolocation permission. The game world is a fixed authored geographic area and does not need the player's real-world location.
 
-World manager responsibilities:
-- Load the initial spawn chunk before entering play.
-- Preload adjacent chunks where useful.
-- Add/remove chunk scene nodes without replacing the global scene root.
-- Activate collision only where needed.
-- Release geometry, materials and textures when no longer referenced.
-- Avoid duplicate shared assets and maintain stable road/terrain seams.
-- Report chunk loading failures and current/adjacent IDs in debug mode.
+## 7. Local save resilience
 
-## 8. Asset loading and ownership
+Save only lightweight settings and progress. Version the schema, validate values, handle storage denial/quota/corruption, and fall back to a clean start. A failed save should show a non-blocking warning rather than crash gameplay. Do not write every frame.
 
-Use a central asset registry/manifest with stable IDs, paths, licence data, content hashes, file size, texture dimensions, LOD and collision metadata. Share immutable loaded assets where possible. Define which subsystem owns each instantiated scene object and who disposes it. Never dispose a shared texture/model while another chunk still uses it.
+## 8. Third-party notices and credits
 
-## 9. State, events and persistence
+Include a visible Credits screen and bundled third-party notices where required. Each shipped data/asset entry must resolve to the licence and attribution information in docs/12 and data/manifests/. Recheck licences before public release; access terms can change and individual source products may have different licences.
 
-Use explicit application/game states, semantic input actions and typed-by-convention event names documented in docs/14_RUNTIME_CONTRACTS_AND_DATA_SCHEMAS.md. Avoid stringly typed state scattered through DOM attributes. Save only settings and small game-progress records locally; do not persist world geometry or source GIS files in browser storage.
+## 9. Versioning and release notes
 
-## 10. Loading, errors and resilience
+Use a simple semantic version for the app once the first release is tagged. Each release note states:
+- version and commit;
+- new functionality;
+- changed data/assets and attribution changes;
+- known issues/limitations;
+- browser/device test summary;
+- rollback reference.
 
-Show a loading screen with meaningful stages. Distinguish critical resources from optional resources. Missing critical world/chunk files stop world entry and show a retryable error; missing optional props/audio are logged and skipped. Catch and surface WebGL context loss, asset failures, invalid saves and storage failures. Never silently display an empty world as if it loaded correctly.
+Do not tag a release that has not passed the required acceptance gates.
 
-## 11. Performance instrumentation
+## 10. Operational recovery
 
-An optional debug panel should show FPS/frame time, draw calls, triangles where available, active chunks, loaded model/texture counts, memory information where supported and current player coordinates. Debug tools must be disabled or hidden in production builds unless explicitly enabled.
+Document how to redeploy the previous static build. Keep source and generated data reproducible from recorded inputs. If a hosted deployment is broken, rollback rather than introducing a rushed backend or unrelated infrastructure.
 
-## 12. Build and static hosting
+## 11. Public MVP release checklist
 
-The production output is a static web bundle. Hosting must not require a long-running Node server. Keep package scripts, dependency versions and lockfile reproducible. Do not add deployment secrets or configure a production domain without owner approval. Build/release requirements are in docs/16.
+Before publishing:
+- owner approves the scope, playable boundary, URL and release note;
+- clean production build succeeds;
+- browser smoke test passes;
+- full player journey passes;
+- low-quality performance test is recorded;
+- geographic data has been checked;
+- assets/data/licences and attribution are complete;
+- no secrets, private data or restricted source files are shipped;
+- reset-save and error recovery work;
+- credits, known limitations and feedback path are present;
+- previous release can be restored.
 
-## 13. Architecture acceptance
+## 12. Future infrastructure
 
-The application has one lifecycle and one update/render loop; each subsystem has clear ownership; coordinate transforms are centralised; chunk and asset cleanup work; errors are visible; local persistence is versioned; a clean checkout can reproduce the build; and no backend is required for first-release gameplay.
+Only introduce accounts, cloud saves, multiplayer, hosted APIs, telemetry, online leaderboards, payment systems or live services after a concrete user need is proven and a separate architecture/security/privacy review is approved.

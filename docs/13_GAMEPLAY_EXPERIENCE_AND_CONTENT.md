@@ -1,98 +1,108 @@
-# Instructions for AI Agents — Coastal Life
+# 13 — Gameplay Experience and Content Specification
 
-These instructions apply to every AI model, coding agent, designer, GIS agent, and contributor working in this repository.
+## 1. Purpose and decision status
 
-## 1. Mandatory onboarding
+This document turns Coastal Life into a concrete, achievable first-release experience.
 
-Before proposing or changing anything:
+**Recommended product baseline:** a single-player coastal driving and discovery game set in a bounded, geographically grounded Diani area. The player can free-drive, follow short coastal routes and discover selected public places.
 
-1. Read this file completely.
-2. Read README.md, docs/00_PROJECT_CHARTER.md, docs/01_AI_SESSION_PLAYBOOK.md and docs/PROJECT_STATUS.md.
-3. Read docs/04_REPOSITORY_STRUCTURE.md and the role guide matching your task.
-4. Inspect the actual repository, branch, working tree, recent commits and relevant files. Never assume a planned folder or feature already exists.
-5. Check relevant decisions in docs/decisions/ and existing manifests before creating replacements.
+This is the project's recommended working baseline, not evidence that these features exist in code. The owner may revise it. Until then, agents may implement reversible foundations that support it; they must not create expensive or irreversible content beyond the approved geographic scope.
 
-Do not ask the owner to repeat information already documented. Use a documented default where one exists. For reversible low-risk details, choose the simplest option and record the assumption. Ask only before an irreversible, expensive, legal, security-sensitive or major product-direction decision.
+## 2. Player promise
 
-## 2. Source-of-truth order
+The player should feel that they are exploring a recognisable version of Diani rather than driving through a generic tropical game map. The game should be easy to enter, enjoyable to move through and clear about what the player can do. A short, polished experience is the target.
 
-When information conflicts, use this order:
+## 3. Core loop
 
-1. A later explicit decision made by the project owner.
-2. Accepted decision records in docs/decisions/.
-3. docs/00_PROJECT_CHARTER.md and the relevant domain specifications.
-4. docs/PROJECT_STATUS.md and verified implementation evidence.
-5. Role guides.
-6. An agent's preference or general convention.
+1. Launch the game and choose New Drive or Continue.
+2. Enter the world at a safe spawn.
+3. Choose free drive or a guided route.
+4. Drive through connected real-world-inspired roads and environment.
+5. Discover a verified scenic point or reach a route checkpoint.
+6. Receive concise feedback and update local progress.
+7. Continue exploring, retry the route, pause or return to the menu.
+8. Progress and settings persist locally in the same browser profile.
 
-Do not silently override an accepted decision. Record a proposed change and its trade-offs.
+The loop must remain enjoyable without a mission, NPC, economy or network connection.
 
-## 3. Non-negotiable project direction
+## 4. Modes
 
-- The game is Coastal Life, set on the Diani coast in Kwale County, Kenya.
-- The geographic study corridor runs Tiwi → Diani Beach → Galu Beach, with inland connections toward Ukunda.
-- Use a hybrid reconstruction: preserve real geographic structure and enhance visual detail artistically.
-- The initial platform is a browser-first 3D game using Three.js/WebGL, JavaScript ES modules, HTML/CSS and Vite.
-- Establish and validate the geographic foundation before broad content production.
-- Optimise for modest hardware and variable internet access.
-- The first game release is single-player and client-side. No backend, accounts or multiplayer are required.
-- The recommended product baseline is a small coastal driving and discovery game: free drive, a small number of guided routes and landmark discovery. See docs/13_GAMEPLAY_EXPERIENCE_AND_CONTENT.md. Treat this as the working recommendation; do not expand it into a large life simulator without an owner decision.
-- The vehicle prototype validates scale and traversal; it does not authorise racing systems, traffic AI or complex vehicle simulation.
+### Free Drive
+The player can drive around the currently available connected road area without needing to start an activity. Reset returns the vehicle to a known safe location. Free Drive is the default mode.
 
-## 4. Public repository and safe contribution
+### Guided Route
+The player selects a curated route card, sees a simple objective, follows ordered in-world checkpoints and receives a completion result. The route may be restarted or abandoned without corrupting saved progress.
 
-The project owner has chosen to keep kakaingalu/coastal-life public because this is a public-purpose project. Do not tell the owner to make it private and do not change repository visibility.
+No competitive ranking, multiplayer ghost, leaderboard or time trial is required.
 
-Public repository rules:
-- Never commit API keys, tokens, passwords, private keys, personal data, credentials or machine-specific secrets.
-- Never commit raw datasets, imagery, models, audio or fonts unless redistribution is permitted and the repository policy intentionally allows it.
-- Public source code and documentation must not expose restricted source material or private information.
-- Keep original large GIS datasets in ignored data/raw/ unless redistribution is clearly permitted.
-- Record source, version, retrieval date, licence, attribution and processing lineage.
-- If a proposed contribution needs confidential material, keep that material outside the public repository and ask the owner to approve a safe workflow. Do not change repository visibility yourself.
+## 5. Activity templates
 
-## 5. Implementation discipline
+Implement only two data-driven templates for the first release:
 
-- Make the smallest change that completes the assigned milestone.
-- Preserve working behaviour and existing interfaces. Inspect before refactoring.
-- Keep modules cohesive; avoid monolithic main.js files.
-- Separate source data, processed data, generated outputs, authoring assets and runtime assets.
-- Make coordinate transforms, world scale, origin, chunk IDs, scene ownership and asset provenance explicit.
-- Use deterministic scripts for repeatable GIS and asset generation.
-- Do not add a framework, backend, database, paid service or dependency without a concrete requirement and written reason.
-- Do not commit huge raw datasets, caches, local builds, secrets or reproducible generated output without a reason.
-- Never replace real geographic data with hand-drawn approximations while claiming geographic accuracy.
-- Never claim a feature, test, build, browser check or deployment succeeded unless it was actually run and observed.
+**Scenic route**
+- Stable activity ID and display title.
+- Ordered checkpoint IDs and coordinates.
+- Start condition and final destination.
+- Optional short description.
+- Completion condition and completion message.
+- Optional recommended route line for UI display.
 
-## 6. Performance and visual quality
+**Discovery stop**
+- Stable discovery ID and category.
+- Verified public location/point coordinates.
+- Trigger radius.
+- Display title and short factual description.
+- Data-source reference for real-world claims.
+- Optional thumbnail only when image rights are clear.
+- Completion state persisted locally.
 
-Visual ambition must not destroy playability. Use spatial chunks, frustum culling, LODs, instancing, compressed textures/models, efficient shadows and lazy loading where appropriate. Measure before adding expensive effects. Maintain a useful low graphics setting; do not optimise only for a high-end gaming PC.
+Activity logic belongs in gameplay modules. The UI reads activity state and sends commands; it does not directly mutate checkpoints or save records.
 
-A screenshot does not prove geographic accuracy, interaction reliability or performance. Verify each separately.
+## 6. First-release content targets
 
-## 7. GIS and licensing rules
+Use these as planning limits, not claims about current content:
+- One connected playable district or group of world chunks.
+- One drivable vehicle.
+- Free Drive.
+- Up to three short guided routes.
+- A small group of verified discovery points selected with the first area.
+- One coherent lighting/time-of-day setup.
+- A restrained coastal ambience set if licensed assets are available.
+- A simple in-game road/route overview generated from game data if navigation needs it.
 
-- Maintain source URLs, retrieval dates, coverage, processing steps, attribution and licence terms in docs/12_DATA_AND_ASSET_LICENSING.md and machine-readable manifests.
-- Preserve required OpenStreetMap attribution and ODbL obligations. Review the actual obligations for the actual distribution model.
-- Treat satellite/aerial imagery, building footprints, 3D models, textures, audio and fonts as separately licensed.
-- Never assume that material visible online is free to redistribute in a game.
-- Do not use map tiles or screenshots as game textures unless their licence permits that exact use.
-- Do not identify private people or reproduce private property interiors/details without appropriate authority.
+Do not expand the world to the full named corridor merely to meet a content count. Choose a manageable slice where terrain, roads, coastline and landmarks can be validated.
 
-## 8. Work and handoff protocol
+## 7. Vehicle feel
 
-Before work, state the objective, files inspected, planned changes, assumptions, acceptance criteria and risks. After work, report exact files changed, completed behaviour, remaining work and verification performed. Update docs/PROJECT_STATUS.md and the relevant manifest/specification when project state changes.
+The first vehicle is an accessible arcade-style vehicle. Prioritise:
+- Immediate, predictable acceleration and braking.
+- Stable steering that becomes less sensitive at higher speed if needed.
+- Predictable reversing and low-speed manoeuvring.
+- Plausible collision response and a reliable reset.
+- A camera that follows smoothly without obstructing the road.
 
-Do not run builds, tests, deployments, downloads or costly generation unless the task or owner explicitly requests them. When verification is requested, report exact commands, environment and observed result.
+Avoid realistic engine/gearbox simulation, tyre deformation, damage, customisation, vehicle garages and multiple vehicle classes until a playable baseline is measured.
 
-## 9. Git rules
+## 8. World and representation standards
 
-- Never force-push, reset, delete branches, rewrite history or overwrite user changes without explicit approval.
-- Keep changes scoped to the assigned task.
-- Use descriptive branches and commits.
-- Never push to an unrelated repository because it is accessible.
-- Do not claim work was pushed unless the remote operation succeeded and the resulting commit/ref was verified.
+The world should include a balanced view of coastal and inland Diani rather than only luxury resorts. Use verified references for distinctive real landmarks. Generic shops, residences, signs and NPC-free environmental props may be fictional composites; do not place invented claims on real business names or private identities.
 
-## 10. Definition of done
+Never expose private resident information. Do not reproduce the interior of private properties from restricted imagery. Clearly distinguish mapped data, inferred data and authored game content in manifests and internal notes.
 
-A task is done only when acceptance criteria are met, code/data/docs are in the correct locations, provenance is captured where relevant, and the handoff states what was and was not verified. File generation alone is not completion.
+## 9. Difficulty, scoring and rewards
+
+The first release does not need difficulty tiers, currency or score economies. Completing a route or discovery point updates a simple progress record and provides feedback. If route duration is later displayed, label it as an approximate suggestion rather than a real-world travel guarantee.
+
+## 10. On-foot play and future content
+
+On-foot movement is a possible future expansion, not a first-release dependency. It would require a character controller, animation set, foot collision, interaction range, camera, new UI and additional QA. Do not create empty on-foot systems now.
+
+Traffic, pedestrians, business interactions, deliveries, time trials, day/night, weather, missions, multiplayer and broader district coverage all need separate product decisions and performance budgets.
+
+## 11. Content authoring requirements
+
+Keep route and discovery content data-driven. Each entry needs a stable ID, display text, coordinates in the agreed world coordinate system, visibility/availability, completion condition and provenance reference for factual real-world information. Validate duplicate IDs, out-of-world coordinates and missing references before a build.
+
+## 12. First-release acceptance
+
+A player can start a new drive, continue a valid local save, freely drive the approved area, select and complete the included guided routes, discover included points, receive feedback, pause/resume, change settings and return to the menu. Activities work after reload with valid progress. There are no required network accounts or unimplemented UI promises.

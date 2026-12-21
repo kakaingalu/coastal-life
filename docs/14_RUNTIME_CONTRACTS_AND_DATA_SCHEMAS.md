@@ -1,75 +1,176 @@
-# Coastal Life
+# 14 — Runtime Contracts and Data Schemas
 
-A geographically grounded, browser-first 3D coastal driving and discovery game set on the Diani coast of Kenya.
+## 1. Purpose
 
-The repository currently contains the project handbook and AI handoff system. Do not assume the game has been implemented: check docs/PROJECT_STATUS.md and inspect the source tree.
+This document is the shared implementation contract for AI agents. It prevents modules from inventing incompatible APIs, coordinate transforms, IDs, events or saved-data formats. If implementation must differ, update this document first and explain the reason.
 
-## Start here
+All schemas below are versioned examples/required field descriptions. Do not treat sample placeholders as actual Diani coordinates.
 
-1. Read AGENTS.md before making any change.
-2. Read the [AI Session Playbook](docs/01_AI_SESSION_PLAYBOOK.md).
-3. Read the [Project Charter](docs/00_PROJECT_CHARTER.md).
-4. Read the [Product and Game Design](docs/02_PRODUCT_AND_GAME_DESIGN.md).
-5. Read the [Recommended Game Experience](docs/13_GAMEPLAY_EXPERIENCE_AND_CONTENT.md).
-6. Read the [Runtime Contracts](docs/14_RUNTIME_CONTRACTS_AND_DATA_SCHEMAS.md).
-7. Choose the relevant guide in [docs/roles](docs/roles/README.md).
-8. Check [Project Status](docs/PROJECT_STATUS.md), [Roadmap](docs/11_ROADMAP_AND_ACCEPTANCE.md) and the acceptance matrix in docs/15_TEST_PLAN_AND_ACCEPTANCE_MATRIX.md.
+## 2. Global conventions
 
-## Product direction
+- Runtime language: JavaScript ES modules.
+- Use named exports for reusable modules.
+- Use stable string IDs for assets, chunks, routes and discoveries.
+- Use metres for world distances and seconds for simulation timing unless a field explicitly states otherwise.
+- Use one documented axis convention and one central world transform.
+- Public configuration/manifests contain no secrets.
+- Validate external JSON manifests before consuming them.
+- Errors should include a stable error code and a useful message.
 
-- **Working title:** Coastal Life
-- **Setting:** Diani coast, Kwale County, Kenya.
-- **Geographic scope:** a study corridor from Tiwi through Diani Beach to Galu Beach, with inland connections toward Ukunda. The exact game boundary is not yet approved.
-- **World fidelity:** hybrid. Preserve real roads, coastline, settlement layout and selected landmarks; artistically reconstruct buildings and scenery.
-- **Recommended first release:** a single-player coastal driving and discovery experience with free drive, a small set of guided routes and landmark discovery. It is not a full economic/life simulation.
-- **Platform:** browser-first 3D experience.
-- **Runtime:** HTML/CSS, JavaScript ES modules, Vite and Three.js/WebGL.
-- **Geographic processing:** reproducible offline Python GIS scripts.
-- **Hosting direction:** static hosting; Cloudflare Pages is the preferred option when the build is ready.
-- **Budget:** prioritise free/open-source tools, legally usable assets, small extracts and incremental delivery.
+## 3. Application lifecycle contract
 
-## Documentation map
+The app coordinator exposes the equivalent of:
+- createApplication(config): creates services without starting duplicate global loops.
+- start(): initialises renderer, input, audio policy and initial critical world data.
+- pause(reason): pauses simulation and clears held input.
+- resume(): resumes only when critical world/player resources are ready.
+- dispose(): stops loop, removes listeners, aborts outstanding loads and disposes owned resources.
 
-| Document | Purpose |
-|---|---|
-| [AGENTS.md](AGENTS.md) | Mandatory instructions for every AI coding agent |
-| [Project Charter](docs/00_PROJECT_CHARTER.md) | Purpose, scope and settled constraints |
-| [AI Session Playbook](docs/01_AI_SESSION_PLAYBOOK.md) | Session continuity, execution and handoff |
-| [Product and Game Design](docs/02_PRODUCT_AND_GAME_DESIGN.md) | Product principles and release scope |
-| [Technical Architecture](docs/03_TECHNICAL_ARCHITECTURE.md) | Runtime, module ownership and lifecycle |
-| [Repository Structure](docs/04_REPOSITORY_STRUCTURE.md) | Intended source tree |
-| [World Geography](docs/05_WORLD_GEOGRAPHY_SPEC.md) | Geographic scope, coordinates and accuracy |
-| [GIS Pipeline](docs/06_GEO_DATA_PIPELINE.md) | Sources, processing and validation |
-| [Art and Asset Pipeline](docs/07_ART_AND_ASSET_PIPELINE.md) | Art direction, modelling and asset provenance |
-| [Gameplay Systems](docs/08_GAMEPLAY_SYSTEMS.md) | Movement, state, interaction and progression boundaries |
-| [UI, Audio and Accessibility](docs/09_UI_AUDIO_AND_ACCESSIBILITY.md) | Interface, sound and usability |
-| [Performance and QA](docs/10_PERFORMANCE_AND_QA.md) | Performance and quality requirements |
-| [Roadmap and Acceptance](docs/11_ROADMAP_AND_ACCEPTANCE.md) | Milestones and completion criteria |
-| [Data and Asset Licensing](docs/12_DATA_AND_ASSET_LICENSING.md) | Provenance, licences and attribution |
-| [Gameplay Experience and Content](docs/13_GAMEPLAY_EXPERIENCE_AND_CONTENT.md) | Recommended player loop, modes and content plan |
-| [Runtime Contracts and Data Schemas](docs/14_RUNTIME_CONTRACTS_AND_DATA_SCHEMAS.md) | Shared APIs, manifests, events and save formats |
-| [Test Plan and Acceptance Matrix](docs/15_TEST_PLAN_AND_ACCEPTANCE_MATRIX.md) | What to test and what constitutes pass/fail |
-| [Release Operations and Security](docs/16_RELEASE_OPERATIONS_AND_SECURITY.md) | Build, hosting, versioning, privacy and release |
-| [Project Status](docs/PROJECT_STATUS.md) | Verified state and exact next tasks |
-| [Architecture decisions](docs/decisions/) | Accepted technical decisions |
-| [Role guides](docs/roles/) | Specialist ownership and handoffs |
+Only app/main owns the lifecycle. Calling dispose more than once should be safe. A failed start must release partially created resources.
 
-## Important boundary
+## 4. Core service ownership
 
-The documentation describes intended architecture and target file structure. A listed directory or module is planned until it exists in the repository. Do not claim that a feature, dataset, asset, test or deployment is implemented unless it is present and verified.
+**Renderer/scene:** one renderer, one global scene root and one active camera. UI modules never create a renderer.
 
-## First implementation milestone
+**Clock/update loop:** one authoritative update loop. Physics uses a stable timestep; rendering may interpolate.
 
-**M0 — Browser and tooling foundation:** establish a minimal Vite + JavaScript + Three.js application shell, one lifecycle, one render loop, loading/error UI and documented scripts. In parallel, prepare but do not mass-download the proposed geographic boundary and source inventory. The owner must approve the boundary before large acquisition.
+**Input manager:** maps browser keyboard events to semantic actions and exposes current/pressed/released state. It clears held states when the window loses focus, menus open or app pauses.
 
-## Working principles
+**Asset registry:** loads by stable asset ID, caches shared immutable assets, tracks references and exposes disposal/release behaviour. A chunk must not destroy an asset still used elsewhere.
 
-- Inspect the repository before editing.
-- Preserve existing working code.
-- Implement one verifiable milestone at a time.
-- Keep source data, processed data and runtime assets separate.
-- Record data and asset provenance and licence obligations.
-- Keep large source datasets out of Git unless redistribution and storage are explicitly approved.
-- Never commit secrets or unlicensed material.
-- Do not silently change product or architecture decisions.
-- Report changed files, verification performed, known limitations and the next exact task.
+**World manager:** loads/unloads chunks by stable ID and reports loading state, bounds and failures. It owns chunk scene nodes, not the global scene.
+
+**Gameplay coordinator:** owns game mode, activity state, discovery progress and save orchestration.
+
+**UI:** subscribes to state/events and emits commands. It never mutates physics, scene objects or save JSON directly.
+
+**Audio manager:** owns audio lifecycle and group volumes; audio failure must not block gameplay.
+
+## 5. Semantic input actions
+
+Use these action identifiers consistently:
+- accelerate
+- brake
+- steerLeft
+- steerRight
+- handbrake
+- pause
+- resetVehicle
+- confirm
+- cancel
+- cameraToggle (only if a second camera mode is implemented)
+
+Default key mapping is documented in docs/02 and can be changed in one configuration file. UI focus takes precedence over game input. Do not register duplicate window-level listeners in controllers.
+
+## 6. Application/game events
+
+Use a central event router or similarly small mechanism. Event names are stable and documented:
+- app:loading
+- app:ready
+- app:error
+- game:stateChanged
+- world:chunkLoading
+- world:chunkLoaded
+- world:chunkFailed
+- player:reset
+- activity:started
+- activity:checkpointReached
+- activity:completed
+- discovery:found
+- save:loaded
+- save:failed
+- settings:changed
+
+Payloads contain IDs and minimal structured data, not Three.js objects or DOM nodes. Unsubscribe listeners during disposal. Do not use the event bus as a substitute for direct function calls where a normal dependency is clearer.
+
+## 7. World configuration schema
+
+data/manifests/world-config.json must define:
+- schemaVersion: integer.
+- worldId: stable string.
+- sourceCrs: source geographic CRS identifier.
+- workingCrs: metric processing CRS identifier.
+- originEasting and originNorthing: approved projected coordinate origin.
+- metresPerUnit: normally 1.
+- verticalReference: source vertical datum/interpretation.
+- verticalOffsetMetres: applied offset where required.
+- axisConvention: documented runtime axis orientation.
+- chunkSizeMetres: chosen chunk grid size.
+- boundaryFile: approved boundary path.
+- generatedAt and pipelineVersion.
+
+Do not populate origin values until the final boundary and transform are approved. The initial UTM 37S candidate must be validated for the selected boundary.
+
+## 8. World/chunk manifest
+
+data/manifests/world-manifest.json contains schemaVersion, worldId, worldConfig reference, chunkIndex path, assetManifest path and generation metadata.
+
+Each chunk record contains:
+- id: stable ID independent of file ordering.
+- bounds: min/max coordinates in the agreed world CRS.
+- files: relative paths for terrain, roads, buildings, water and placed objects where present.
+- neighbours: adjacent chunk IDs.
+- sourceReferences: dataset/source IDs.
+- contentHash: optional hash for generated file integrity.
+- lod/quality variants where available.
+- flags for provisional or inferred geometry.
+
+Chunk files must be relative to the application/static asset root and must not escape it with arbitrary filesystem paths.
+
+## 9. Geographic feature schema
+
+Processed features retain sourceName, sourceId, sourceVersion/retrievalDate, sourceLicense, featureType, originalTags/properties, geometry, processingVersion and isInferred. Dataset-level metadata records input/output CRS, transform and bounds. Preserve lineage through clipping, splitting and deduplication.
+
+## 10. Asset manifest schema
+
+data/manifests/assets.json entries contain:
+- id: stable unique string.
+- path: runtime-relative path.
+- type: model, texture, audio, font or other approved type.
+- sourceName and sourceUrl/creator.
+- licence and attribution text/reference.
+- permittedUse and redistribution note.
+- fileSizeBytes and contentHash when measurable.
+- lod variants, texture dimensions and collision metadata where relevant.
+- status: approved, provisional or excluded.
+- isPlaceholder boolean.
+
+Every runtime asset must resolve to a manifest entry. Excluded/provisional items must not enter a public build without explicit review.
+
+## 11. Activity/discovery data schema
+
+Each activity entry contains schemaVersion, id, type, title, shortDescription, checkpointIds/ordered locations, completion rule, optional rewardText, sourceReferences and status. The first release uses only scenicRoute and discoveryStop types.
+
+Each discovery contains id, title, description, category, worldPosition, triggerRadiusMetres, sourceReferences and verificationStatus. Do not place factual content into the game unless verificationStatus is approved.
+
+## 12. Local save schema
+
+Use one versioned record with:
+- schemaVersion.
+- gameVersion.
+- updatedAt ISO timestamp.
+- settings: graphics quality, render scale where supported and audio group volumes.
+- progress: completedActivityIds and discoveredPointIds.
+- lastSafeSpawn: position and rotation in agreed local world coordinates.
+- optional activeActivityId only if activity resume is supported and tested.
+
+Validate types, ranges, IDs and world bounds. Ignore unknown optional fields, reject incompatible major schema versions safely and provide a migration function for supported versions. A bad save must fall back to a clean new game. Do not store large assets, personal information or credentials.
+
+Use browser storage only for small data. Prefer localStorage for the first small record unless measured size/transaction needs justify IndexedDB. Wrap all storage calls because browsers may deny or clear storage. Save on meaningful changes, not per frame.
+
+## 13. Configuration and defaults
+
+Keep graphics, vehicle handling, controls, chunk loading radii and debug options in configuration files. Validate values at boot and clamp user settings to safe ranges. Do not duplicate magic numbers across modules.
+
+## 14. Failure and disposal contracts
+
+A critical world manifest/chunk failure prevents world entry and displays retry guidance. An optional prop/audio failure is logged and skipped. Every module that registers listeners, timers, animation callbacks, physics bodies, audio nodes or GPU resources must expose cleanup and document ownership. Avoid global mutable state unless it is deliberately owned by app/core.
+
+## 15. Contract change rule
+
+If an agent needs to change a public interface, data schema, event name, world transform or save shape:
+1. Explain the incompatibility and migration impact.
+2. Update this document and affected tests.
+3. Update all known consumers in the same integration change.
+4. Record a decision if the change affects architecture or product direction.
+5. Update PROJECT_STATUS and role handoff notes.
